@@ -79,7 +79,7 @@ h2.sec{margin:0;font:600 clamp(24px,3vw,32px)/1.2 var(--serif);color:var(--navy)
 .blk li{position:relative;padding-left:18px;max-width:68ch}
 .blk li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;background:var(--blue)}
 .blk p{margin:0;max-width:68ch}
-.pref{color:var(--muted);font-weight:500}
+.cap{color:var(--muted);font-size:14px;margin-bottom:8px!important}
 .b-obj{grid-area:obj} .b-rec{grid-area:rec} .b-int{grid-area:int}
 .b-eva{grid-area:eva;background:var(--tint);border-top-color:var(--c);border-top-width:4px;padding:16px 22px 20px}
 .b-eva .rot{display:inline-block;margin:0 0 10px;padding:3px 10px;border-radius:3px;background:var(--c);color:#fff;font-weight:600;font-size:14px}
@@ -142,9 +142,9 @@ td .cell-t{font-weight:600;color:var(--c);margin-bottom:4px}
 
 <header class="hero">
   <div class="wrap">
-    <h1>Power BI Business Intelligence</h1>
-    <p class="sub">Matriz de planificación del curso virtual</p>
-    <div class="prof"><span>Profesor: <strong>Marco Ramirez Larzo</strong></span></div>
+    <!--h1>Power BI Business Intelligence</h1-->
+    <p class="sub">Matriz de planificación del curso Power BI - Nivel 1</p>
+    <div class="prof"><span>Profesor: <strong>Marco Antonio Ramirez Larzo</strong></span></div>
   </div>
 </header>
 
@@ -236,7 +236,6 @@ const TIPOS = {
 let sel = 0, filtro = "todas";
 const $ = id => document.getElementById(id);
 const lista = arr => "<ul>" + arr.map(t => "<li>" + t + "</li>").join("") + "</ul>";
-const recs = arr => arr.map(t => '<span class="pref">Archivos publicados:</span> ' + t);
 
 /* Filtros */
 function renderFiltros(){
@@ -275,8 +274,8 @@ function renderPanel(animar){
     '<button id="next"' + (sel === SESIONES.length - 1 ? " disabled" : "") + '>Sesión siguiente</button></div></div>' +
     '<div class="body">' +
       '<section class="blk b-obj"><h3>¿Para qué? Objetivo</h3>' + lista(s.obj) + '</section>' +
-      '<section class="blk b-rec"><h3>Recurso <span>(material de estudio)</span></h3>' + lista(recs(s.rec)) + '</section>' +
-      '<section class="blk b-int"><h3>Interactividad con el alumno <span>(formas de comunicación)</span></h3><p>' + s.int + '</p></section>' +
+      '<section class="blk b-rec"><h3>Recurso <span>(material de estudio)</span></h3><p class="cap">Archivos publicados:</p>' + lista(s.rec) + '</section>' +
+      '<section class="blk b-int"><h3>Interactividad con el participante <span>(formas de comunicación)</span></h3><p>' + s.int + '</p></section>' +
       '<section class="blk b-eva ' + t + '"><h3>Evaluación a través de una actividad de aprendizaje <span>(verificación del aprendizaje)</span></h3>' +
         '<p class="rot">' + s.eva.rotulo + '</p>' + lista(s.eva.items) + '</section>' +
     '</div></div>';
@@ -286,13 +285,13 @@ function renderPanel(animar){
 
 /* Matriz completa */
 function renderTabla(){
-  const th = ["Sesión","Contenidos","¿Para qué? Objetivo","Recurso (material de estudio)","Interactividad con el alumno (formas de comunicación)","Evaluación a través de una actividad de aprendizaje (verificación del aprendizaje)"];
+  const th = ["Sesión","Contenidos","¿Para qué? Objetivo","Recurso (material de estudio)","Interactividad con el participante (formas de comunicación)","Evaluación a través de una actividad de aprendizaje (verificación del aprendizaje)"];
   let h = "<thead><tr>" + th.map(x => "<th scope='col'>" + x + "</th>").join("") + "</tr></thead><tbody>";
   SESIONES.forEach((s,i) => {
     h += "<tr><td><button class='wkbtn' data-go='" + i + "' aria-label='Ver la sesión " + s.n + " en detalle'>" + s.n + "</button></td>" +
       "<td><strong>" + s.titulo + "</strong></td>" +
       "<td>" + lista(s.obj) + "</td>" +
-      "<td>" + lista(recs(s.rec)) + "</td>" +
+      "<td><div style='color:var(--muted);margin-bottom:4px'>Archivos publicados:</div>" + lista(s.rec) + "</td>" +
       "<td>" + s.int + "</td>" +
       "<td class='" + TIPOS[s.eva.tipo].cls + "'><div class='cell-t'>" + s.eva.rotulo + "</div>" + lista(s.eva.items) + "</td></tr>";
   });
