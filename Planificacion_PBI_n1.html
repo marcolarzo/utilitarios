@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power BI Business Intelligence · Matriz de planificación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#051C2C; --blue:#2251FF; --sky:#00A9F4; --teal:#007A78; --slate:#5C6B7A;
+  --ink:#17232E; --muted:#556575; --line:#D3DAE1; --tint:#F1F4F7; --paper:#fff;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* Hero */
+.hero{background:var(--navy);color:#fff;padding:44px 0 40px;border-bottom:5px solid var(--sky)}
+.hero h1{margin:0;font:600 clamp(32px,5.4vw,56px)/1.08 var(--serif);max-width:18ch}
+.sub{margin:14px 0 0;font:400 clamp(18px,2.4vw,24px)/1.3 var(--serif);color:#C9D6E2}
+.prof{margin:30px 0 0;display:flex;flex-wrap:wrap;gap:6px 28px;font-size:15px;color:#C9D6E2}
+.prof strong{color:#fff;font-weight:500}
+
+/* Route */
+.route{padding-top:44px}
+h2.sec{margin:0;font:600 clamp(24px,3vw,32px)/1.2 var(--serif);color:var(--navy)}
+.hint{margin:6px 0 0;color:var(--muted);font-size:15px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:22px 0 6px}
+.filters .lbl{font-size:14px;color:var(--muted);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 14px;font-size:14px;line-height:1.3;transition:background .15s,color .15s,border-color .15s}
+.chip:hover{border-color:var(--navy)}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+.stepper{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(8,1fr)}
+.stepper li{position:relative}
+.stepper li:not(:first-child)::before{content:"";position:absolute;top:19px;left:-50%;right:50%;height:2px;background:var(--line)}
+.node{position:relative;width:100%;background:none;border:0;padding:0 6px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;transition:opacity .2s}
+.dot{position:relative;z-index:1;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--navy);font:600 16px/1 var(--sans);color:var(--navy);transition:background .15s,color .15s,transform .15s}
+.node:hover .dot{background:var(--tint)}
+.node[aria-current="true"] .dot{background:var(--navy);color:#fff;transform:scale(1.12)}
+.name{font-size:13.5px;line-height:1.35;color:var(--ink);font-weight:500}
+.node[aria-current="true"] .name{color:var(--navy);font-weight:600}
+.tag{font-size:12.5px;font-weight:600;line-height:1.2;padding:3px 8px;border-radius:3px;color:#fff;margin-top:auto}
+.t-foro{--c:var(--blue)} .t-tarea{--c:var(--teal)} .t-final{--c:var(--navy)} .t-part{--c:var(--slate)}
+.tag{background:var(--c)}
+.node.dim{opacity:.32}
+
+/* Tabs */
+.tabbar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:0 16px;margin:40px 0 0;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:28px}
+.btn-print{align-self:center;margin-bottom:6px;border:1px solid var(--navy);background:var(--paper);color:var(--navy);padding:7px 14px;border-radius:2px;font-size:14px;font-weight:500;transition:background .15s,color .15s}
+.btn-print:hover{background:var(--navy);color:#fff}
+.tab{background:none;border:0;padding:12px 0;font-size:16px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--blue)}
+
+/* Week panel */
+.panel{padding:32px 0 56px}
+.p-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 32px;margin-bottom:28px}
+.p-head .wk{margin:0;color:var(--blue);font-weight:600;font-size:15px}
+.p-head h2{margin:4px 0 0;font:600 clamp(24px,3.4vw,36px)/1.15 var(--serif);color:var(--navy);max-width:26ch}
+.nav{display:flex;gap:8px}
+.nav button{border:1px solid var(--navy);background:var(--paper);padding:8px 16px;border-radius:2px;font-size:14px;font-weight:500;transition:background .15s,color .15s}
+.nav button:hover:not(:disabled){background:var(--navy);color:#fff}
+.nav button:disabled{opacity:.35;cursor:default}
+.body{display:grid;gap:28px 40px;grid-template-columns:1.1fr 1fr;grid-template-areas:"obj rec" "obj int" "eva eva"}
+.blk{border-top:2px solid var(--navy);padding-top:12px}
+.blk h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--navy);line-height:1.35}
+.blk h3 span{font-weight:400;color:var(--muted)}
+.blk ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.blk li{position:relative;padding-left:18px;max-width:68ch}
+.blk li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;background:var(--blue)}
+.blk p{margin:0;max-width:68ch}
+.pref{color:var(--muted);font-weight:500}
+.b-obj{grid-area:obj} .b-rec{grid-area:rec} .b-int{grid-area:int}
+.b-eva{grid-area:eva;background:var(--tint);border-top-color:var(--c);border-top-width:4px;padding:16px 22px 20px}
+.b-eva .rot{display:inline-block;margin:0 0 10px;padding:3px 10px;border-radius:3px;background:var(--c);color:#fff;font-weight:600;font-size:14px}
+.b-eva li::before{background:var(--c)}
+.fade{animation:fade .22s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.emb .hero{padding:26px 0 24px}
+.emb .route{padding-top:32px}
+
+/* Matrix */
+.matrix{padding:32px 0 56px}
+.scroll{overflow-x:auto;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:980px;font-size:14.5px;line-height:1.45}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:12px 14px;vertical-align:bottom}
+td{padding:14px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:nth-child(even) td{background:#F8FAFB}
+td ul{margin:0;padding-left:18px;display:grid;gap:5px}
+td .wkbtn{border:1px solid var(--navy);background:var(--paper);width:34px;height:34px;border-radius:50%;font-weight:600;color:var(--navy)}
+td .wkbtn:hover{background:var(--navy);color:#fff}
+td .cell-t{font-weight:600;color:var(--c);margin-bottom:4px}
+
+
+@media (max-width:860px){
+  .body{grid-template-columns:1fr;grid-template-areas:"obj" "rec" "int" "eva"}
+}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .hero{padding:32px 0 30px}
+  .stepper li:not(:first-child)::before{top:16px}
+  .dot{width:32px;height:32px;font-size:14px}
+  .name,.tag{display:none}
+  .node{padding:0 0 4px}
+  .tabs{gap:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+@page{size:A4 landscape;margin:12mm}
+@media print{
+  .filters,.stepper,.tabbar,.nav,.hint,#vista-semana{display:none!important}
+  #vista-matriz{display:block!important}
+  html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .hero,.emb .hero{background:#fff;color:#000;border-bottom:2px solid #000;padding:0 0 12px}
+  .hero h1,.sub,.prof,.prof strong{color:#000}
+  .hero h1{font-size:28px}
+  .route,.emb .route{padding-top:16px}
+  .matrix{padding:12px 0 0}
+  .scroll{overflow:visible;border:0}
+  table{min-width:0;font-size:10.5px}
+  th{background:#eee;color:#000;border-bottom:2px solid #000}
+  td,th{padding:6px 8px}
+  tr{break-inside:avoid}
+  .wkbtn{border:0!important;background:none!important;font-weight:600}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Power BI Business Intelligence</h1>
+    <p class="sub">Matriz de planificación del curso virtual</p>
+    <div class="prof"><span>Profesor: <strong>Marco Ramirez Larzo</strong></span></div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap route" aria-labelledby="t-ruta">
+    <h2 class="sec" id="t-ruta">Las 8 sesiones del curso</h2>
+    <p class="hint">Selecciona una sesión para ver su detalle. Usa los filtros para resaltar dónde está cada tipo de evaluación.</p>
+    <div class="filters" role="group" aria-label="Resaltar tipo de evaluación" id="filtros"></div>
+    <ol class="stepper" id="stepper" aria-label="Sesiones del curso"></ol>
+
+    <div class="tabbar">
+    <div class="tabs" role="tablist" aria-label="Vista">
+      <button class="tab" role="tab" id="tab-semana" aria-controls="vista-semana" aria-selected="true">Sesión a sesión</button>
+      <button class="tab" role="tab" id="tab-matriz" aria-controls="vista-matriz" aria-selected="false" tabindex="-1">Matriz completa</button>
+    </div>
+    <button class="btn-print" id="btn-imprimir" type="button">Imprimir o guardar como PDF</button>
+    </div>
+
+    <div id="vista-semana" role="tabpanel" aria-labelledby="tab-semana">
+      <article class="panel" id="panel" aria-live="polite"></article>
+    </div>
+
+    <div id="vista-matriz" role="tabpanel" aria-labelledby="tab-matriz" hidden>
+      <div class="matrix"><div class="scroll" tabindex="0" aria-label="Matriz completa, desplazable"><table id="tabla"></table></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+if (window.self !== window.top) document.documentElement.classList.add("emb");
+const SESIONES = [
+  { n:1, corto:"Business Intelligence y Power BI",
+    titulo:"Protocolo de inicio de curso / Business Intelligence y Power BI",
+    obj:["Revisar los conceptos de Business Intelligence.","Conocer cómo BI agrega valor al negocio.","Instalar Power BI Desktop.","Identificar los componentes Power BI."],
+    rec:["Preparar el entorno de Power BI Desktop."],
+    int:"Profundizar sobre algunos conceptos relacionados con la inteligencia de negocios durante la sesión.",
+    eva:{tipo:"Foro", rotulo:"Foro 1", items:["Identificación del nivel de madurez en BI de su empresa.","Impacto de la inteligencia de negocios en su empresa."]} },
+  { n:2, corto:"Extracción y transformación de la información",
+    titulo:"Extracción y transformación de la información",
+    obj:["Aplicar las técnicas de extracción y transformación de datos.","Obtener datos de diferentes fuentes de origen."],
+    rec:["Obtener datos de una fuente Web.","Columnas condicionales"],
+    int:"Facilitar la comunicación para la identificación de tipos de fuentes de datos para su limpieza y análisis en sus organizaciones.",
+    eva:{tipo:"Tarea", rotulo:"Tarea 1", items:["Aplicación de Power Query mediante la extracción y transformación de datos."]} },
+  { n:3, corto:"Transformación de la información",
+    titulo:"Transformación de la Información",
+    obj:["Aplicar las técnicas para la transformación de datos con Power Query."],
+    rec:["Anexar y combinar consultas, Crear columnas personalizadas y agrupaciones."],
+    int:"Facilitar sugerencias y buenas prácticas para automatizar la creación de flujos de datos repetitivos mediante un proceso visual.",
+    eva:{tipo:"Foro", rotulo:"Foro 2", items:["Aplicación de DataCleaning.","Importancia de la transformación de los datos."]} },
+  { n:4, corto:"Modelamiento de datos",
+    titulo:"Modelamiento de Datos",
+    obj:["Conocer los conceptos de BD relacionales.","Modelamiento dimensional de datos.","Administrar relaciones en un modelo de datos."],
+    rec:["Crear un modelo de datos.","Crear relaciones entre tablas"],
+    int:"Conocer cómo estructuran y relacionan conjuntos de datos en sus actividades y sugerir la manera eficiente de permitirles mejores análisis.",
+    eva:{tipo:"Tarea", rotulo:"Tarea 2", items:["Aplicación de Modelamiento de Datos que implique cargar datos, crear un modelo y administrar relaciones entre tablas en Power BI Desktop."]} },
+  { n:5, corto:"Funciones básicas de DAX",
+    titulo:"Funciones básicas de DAX",
+    obj:["Conocer los fundamentos de DAX.","Distinguir las bases de las expresiones DAX.","Aprender las funciones básicas de DAX.","Crear columnas y medidas calculadas."],
+    rec:["Aplicar funciones DAX básicas.","Crear las jerarquías y orden de datos."],
+    int:"Proponer escenarios donde la aplicación de DAX podría aliviar los cálculos operativos de las métricas o KPI en sus organizaciones o en sus puestos de trabajo.",
+    eva:{tipo:"Tarea", rotulo:"Tarea 3", items:["Aplicación de las Funciones básicas en DAX para crear medidas y columnas que respondan al reto propuesto."]} },
+  { n:6, corto:"Inteligencia de tiempo",
+    titulo:"Inteligencia de tiempo",
+    obj:["Analizar tendencias y patrones temporales para una mejor toma de decisiones.","Realizar cálculos avanzados basados en fechas, como comparaciones y proyecciones.","Crear informes dinámicos con funciones de agregación como mensual o anual.","Optimizar el análisis temporal utilizando jerarquías y filtros de tiempo interactivos."],
+    rec:["Aplicar funciones DAX para inteligencia de tiempo."],
+    int:"Identificar que retos enfrentan en sus tareas diarias se podría superar con la aplicación de las funciones de inteligencia temporal.",
+    eva:{tipo:"Foro", rotulo:"Foro 3", items:["Identificar sobre un caso práctico de sus organizaciones o sobre las propuestas en este reto donde sería valioso aplicar la inteligencia temporal."]} },
+  { n:7, corto:"Visualización de los datos",
+    titulo:"Visualización de los datos",
+    obj:["Crear tableros para análisis integral.","Utilizar diversas visualizaciones disponibles.","Crear visualizaciones interactivas con Mapas 2D."],
+    rec:["Implementar visualizaciones con tablas y matrices, columnas agrupadas, barras apiladas, etc.","Aplicación de mapa 2D."],
+    int:"Comentar en la sesión los factores que afectarían en sus funciones una interacción dinámica con los tableros BI para facilitar la toma de decisiones.",
+    eva:{tipo:"Trabajo Final", rotulo:"Trabajo Final", items:["Aplicar todos los conocimientos adquiridos durante el curso de capacitación en Power BI."]} },
+  { n:8, corto:"Publicación",
+    titulo:"Publicación",
+    obj:["Generar una cuenta en el portal Power BI.","Publicar un informe desde Power BI Desktop.","Crear y compartir paneles e informes.","Administrar el workspace de Power BI."],
+    rec:["Creación de cuenta Power BI.","Publicación de tableros en Power BI."],
+    int:"Capturar las oportunidades para mejora continua y aportes de los participantes respecto al curso y los contenidos que valoran más desde sus posiciones estratégicas en sus organizaciones.",
+    eva:{tipo:"Participación", rotulo:"Participación", items:["Se valorará todas las intervenciones durante las sesiones del curso de capacitación en Power BI."]} }
+];
+
+const TIPOS = {
+  "Foro":{plural:"Foros", cls:"t-foro"},
+  "Tarea":{plural:"Tareas", cls:"t-tarea"},
+  "Trabajo Final":{plural:"Trabajo Final", cls:"t-final"},
+  "Participación":{plural:"Participación", cls:"t-part"}
+};
+
+let sel = 0, filtro = "todas";
+const $ = id => document.getElementById(id);
+const lista = arr => "<ul>" + arr.map(t => "<li>" + t + "</li>").join("") + "</ul>";
+const recs = arr => arr.map(t => '<span class="pref">Archivos publicados:</span> ' + t);
+
+/* Filtros */
+function renderFiltros(){
+  const conteo = t => SESIONES.filter(s => s.eva.tipo === t).length;
+  let html = '<span class="lbl">Resaltar:</span>' +
+    '<button class="chip" data-f="todas" aria-pressed="' + (filtro==="todas") + '">Todas</button>';
+  Object.keys(TIPOS).forEach(t => {
+    const n = conteo(t);
+    const etiqueta = TIPOS[t].plural + (n > 1 ? " (" + n + ")" : "");
+    html += '<button class="chip" data-f="' + t + '" aria-pressed="' + (filtro===t) + '">' + etiqueta + '</button>';
+  });
+  $("filtros").innerHTML = html;
+}
+
+/* Ruta de semanas */
+function renderStepper(){
+  $("stepper").innerHTML = SESIONES.map((s,i) => {
+    const dim = filtro !== "todas" && s.eva.tipo !== filtro;
+    return '<li><button class="node' + (dim ? " dim" : "") + '" data-i="' + i + '"' +
+      (i === sel ? ' aria-current="true"' : "") +
+      ' aria-label="Sesión ' + s.n + ': ' + s.corto + '. ' + s.eva.rotulo + '">' +
+      '<span class="dot">' + s.n + '</span>' +
+      '<span class="name">' + s.corto + '</span>' +
+      '<span class="tag ' + TIPOS[s.eva.tipo].cls + '">' + s.eva.rotulo + '</span>' +
+      '</button></li>';
+  }).join("");
+}
+
+/* Detalle de la semana */
+function renderPanel(animar){
+  const s = SESIONES[sel], t = TIPOS[s.eva.tipo].cls;
+  $("panel").innerHTML =
+    '<div class="' + (animar ? "fade" : "") + '">' +
+    '<div class="p-head"><div><p class="wk">Sesión ' + s.n + '</p><h2>' + s.titulo + '</h2></div>' +
+    '<div class="nav"><button id="prev"' + (sel === 0 ? " disabled" : "") + '>Sesión anterior</button>' +
+    '<button id="next"' + (sel === SESIONES.length - 1 ? " disabled" : "") + '>Sesión siguiente</button></div></div>' +
+    '<div class="body">' +
+      '<section class="blk b-obj"><h3>¿Para qué? Objetivo</h3>' + lista(s.obj) + '</section>' +
+      '<section class="blk b-rec"><h3>Recurso <span>(material de estudio)</span></h3>' + lista(recs(s.rec)) + '</section>' +
+      '<section class="blk b-int"><h3>Interactividad con el alumno <span>(formas de comunicación)</span></h3><p>' + s.int + '</p></section>' +
+      '<section class="blk b-eva ' + t + '"><h3>Evaluación a través de una actividad de aprendizaje <span>(verificación del aprendizaje)</span></h3>' +
+        '<p class="rot">' + s.eva.rotulo + '</p>' + lista(s.eva.items) + '</section>' +
+    '</div></div>';
+  $("prev").onclick = () => ir(sel - 1);
+  $("next").onclick = () => ir(sel + 1);
+}
+
+/* Matriz completa */
+function renderTabla(){
+  const th = ["Sesión","Contenidos","¿Para qué? Objetivo","Recurso (material de estudio)","Interactividad con el alumno (formas de comunicación)","Evaluación a través de una actividad de aprendizaje (verificación del aprendizaje)"];
+  let h = "<thead><tr>" + th.map(x => "<th scope='col'>" + x + "</th>").join("") + "</tr></thead><tbody>";
+  SESIONES.forEach((s,i) => {
+    h += "<tr><td><button class='wkbtn' data-go='" + i + "' aria-label='Ver la sesión " + s.n + " en detalle'>" + s.n + "</button></td>" +
+      "<td><strong>" + s.titulo + "</strong></td>" +
+      "<td>" + lista(s.obj) + "</td>" +
+      "<td>" + lista(recs(s.rec)) + "</td>" +
+      "<td>" + s.int + "</td>" +
+      "<td class='" + TIPOS[s.eva.tipo].cls + "'><div class='cell-t'>" + s.eva.rotulo + "</div>" + lista(s.eva.items) + "</td></tr>";
+  });
+  $("tabla").innerHTML = h + "</tbody>";
+}
+
+function ir(i){
+  if (i < 0 || i >= SESIONES.length) return;
+  sel = i; renderStepper(); renderPanel(true);
+}
+
+function vista(v){
+  const m = v === "matriz";
+  $("tab-semana").setAttribute("aria-selected", !m);
+  $("tab-matriz").setAttribute("aria-selected", m);
+  $("tab-semana").tabIndex = m ? -1 : 0;
+  $("tab-matriz").tabIndex = m ? 0 : -1;
+  $("vista-semana").hidden = m;
+  $("vista-matriz").hidden = !m;
+}
+
+/* Eventos */
+$("filtros").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filtro = (filtro === b.dataset.f) ? "todas" : b.dataset.f;
+  renderFiltros(); renderStepper();
+});
+$("stepper").addEventListener("click", e => {
+  const b = e.target.closest("[data-i]"); if (!b) return;
+  vista("semana"); ir(+b.dataset.i);
+  $("stepper").querySelector('[data-i="' + sel + '"]').focus();
+});
+$("stepper").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  ir(sel + (e.key === "ArrowRight" ? 1 : -1));
+  $("stepper").querySelector('[data-i="' + sel + '"]').focus();
+});
+$("btn-imprimir").onclick = () => window.print();
+$("tab-semana").onclick = () => vista("semana");
+$("tab-matriz").onclick = () => vista("matriz");
+$("tabla").addEventListener("click", e => {
+  const b = e.target.closest("[data-go]"); if (!b) return;
+  vista("semana"); ir(+b.dataset.go);
+  $("tab-semana").scrollIntoView({block:"nearest"});
+});
+
+renderFiltros(); renderStepper(); renderPanel(false); renderTabla();
+</script>
+</body>
+</html>
