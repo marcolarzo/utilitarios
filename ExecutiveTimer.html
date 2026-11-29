@@ -167,7 +167,7 @@ body.present .clock{width:min(79vw,clamp(220px,54vh,612px))}
 @media(max-width:580px){.clock{width:min(75vw,36vh);min-width:min(220px,75vw)}}
 @media(max-height:700px) and (min-width:581px){.clock{width:min(100%,32.4vh);min-width:200px}}
 </style>
-<script id="embedded-config" type="application/json">{"name":"Marco Antonio Ramírez Larzo","theme":"dark","accent":"#63d9ca","defaultMinutes":15,"sound":true,"alerts":true,"showReturn":true,"showName":true,"logo":"","photo":"","message":"Tiempo de descanso","endMessage":"¡Continuamos la sesión!"}</script>
+<script id="embedded-config" type="application/json">{"name":"Marco Antonio Ramírez Larzo","theme":"dark","accent":"#63d9ca","defaultMinutes":15,"sound":true,"alerts":true,"showReturn":true,"showName":true,"logo":"","photo":"https://raw.githubusercontent.com/marcolarzo/PagesGeminiMarcus/main/MarcoRamirez.jpg","message":"Tiempo de descanso","endMessage":"¡Continuamos la sesión!"}</script>
 </head>
 <body data-theme="dark">
 <header><div class="brand"><div class="brandmark"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/></svg></div><div><div class="brandtext">Executive Break</div><div class="small">SESSION TIMER · V1.3</div></div></div><div class="headeractions"><button id="settingsButton" class="iconbutton" title="Configuración"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span class="word">Configurar</span></button><button id="presentButton" class="iconbutton" title="Modo presentación"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span class="word">Presentar</span></button></div></header>
@@ -186,7 +186,26 @@ body.present .clock{width:min(79vw,clamp(220px,54vh,612px))}
     // Normaliza la configuración global y migra automáticamente perfiles de la versión 1.0.
     function cleanBase(raw) { const r = { ...embedded, ...raw }; return { name: String(r.name || '').slice(0, 100), theme: ['dark', 'light', 'minimal'].includes(r.theme) ? r.theme : 'dark', accent: /^#[0-9a-f]{6}$/i.test(r.accent) ? r.accent : '#63d9ca', defaultMinutes: Math.max(1, Math.min(599, Math.round(Number(r.defaultMinutes) || 15))), sound: r.sound !== false, alerts: r.alerts !== false, showReturn: r.showReturn !== false, showName: r.showName !== false, logo: safeImage(r.logo), photo: safeImage(r.photo), message: String(r.message || 'Tiempo de descanso').slice(0, 100), endMessage: String(r.endMessage || '¡Continuamos la sesión!').slice(0, 100) }; }
     // Solo se admiten imágenes rasterizadas embebidas; nunca URLs externas.
-    function safeImage(x) { return typeof x === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x) ? x : ''; }
+    //function safeImage(x) { return typeof x === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x) ? x : ''; }
+
+	// Valida las imágenes permitidas por la aplicación.
+	function safeImage(x) {
+		if (typeof x !== 'string') return '';
+
+		// Permite imágenes embebidas en Base64.
+		if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x)) {
+			return x;
+		}
+
+		// Permite la fotografía oficial del docente en GitHub.
+		if (x === 'https://raw.githubusercontent.com/marcolarzo/PagesGeminiMarcus/main/MarcoRamirez.jpg') {
+			return x;
+		}
+
+		// Rechaza cualquier otra ruta no autorizada.
+		return '';
+	}
+	
     // Los perfiles son la fuente de verdad para la apariencia institucional.
     // Los campos logo, theme y accent de cfg se sincronizan para reutilizar el motor visual 1.0.
     function clean(raw) {
