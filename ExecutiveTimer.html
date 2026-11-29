@@ -186,7 +186,25 @@ body.present .clock{width:min(79vw,clamp(220px,54vh,612px))}
     // Normaliza la configuración global y migra automáticamente perfiles de la versión 1.0.
     function cleanBase(raw) { const r = { ...embedded, ...raw }; return { name: String(r.name || '').slice(0, 100), theme: ['dark', 'light', 'minimal'].includes(r.theme) ? r.theme : 'dark', accent: /^#[0-9a-f]{6}$/i.test(r.accent) ? r.accent : '#63d9ca', defaultMinutes: Math.max(1, Math.min(599, Math.round(Number(r.defaultMinutes) || 15))), sound: r.sound !== false, alerts: r.alerts !== false, showReturn: r.showReturn !== false, showName: r.showName !== false, logo: safeImage(r.logo), photo: safeImage(r.photo), message: String(r.message || 'Tiempo de descanso').slice(0, 100), endMessage: String(r.endMessage || '¡Continuamos la sesión!').slice(0, 100) }; }
     // Solo se admiten imágenes rasterizadas embebidas; nunca URLs externas.
-    function safeImage(x) { return typeof x === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x) ? x : ''; }
+    //function safeImage(x) { return typeof x === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x) ? x : ''; }
+	// Valida las imágenes permitidas por la aplicación.
+	function safeImage(x) {
+		if (typeof x !== 'string') return '';
+
+		// Permite imágenes embebidas en Base64.
+		if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x)) {
+			return x;
+		}
+
+		// Permite la fotografía oficial del docente en GitHub.
+		if (x === 'https://raw.githubusercontent.com/marcolarzo/PagesGeminiMarcus/main/MarcoRamirez.jpg') {
+			return x;
+		}
+
+		// Rechaza cualquier otra ruta no autorizada.
+		return '';
+	}	
+	
     // Los perfiles son la fuente de verdad para la apariencia institucional.
     // Los campos logo, theme y accent de cfg se sincronizan para reutilizar el motor visual 1.0.
     function clean(raw) {
