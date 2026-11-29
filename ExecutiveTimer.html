@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="es">
+<!--
+ EXECUTIVE BREAK 1.3 | Guía de mantenimiento
+ Archivo autónomo: no requiere librerías, CDN, API ni servidor.
+ 1. CSS: variables de tema, composición, controles y adaptación a pantallas.
+ 2. HTML: controles rápidos, presentación y diálogo de configuración.
+ 3. JSON embedded-config: valores iniciales incluidos al exportar el HTML.
+ 4. JavaScript: normalización, persistencia, reloj, perfiles, imágenes y exportación.
+ Para editar: conserve los IDs HTML utilizados por $(), pruebe un ciclo de inicio,
+ pausa, cambio de institución y exportación/importación. Los perfiles se guardan
+ localmente; exporte un respaldo JSON antes de borrar datos del navegador.
+-->
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#101827">
+<title>Executive Break · Temporizador de sesiones</title>
+<style>
+:root{--bg:#101827;--surface:#172235;--surface2:#1e2b40;--ink:#f5f7fc;--muted:#a5b4cc;--line:#ffffff19;--accent:#63d9ca;--ring:#63d9ca;--track:#ffffff13;--shadow:0 24px 80px #0003;--radius:22px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 58%),var(--bg);min-height:100dvh;display:flex;flex-direction:column}
+body[data-theme=light]{--bg:#f0f4f8;--surface:#fff;--surface2:#e6edf4;--ink:#17263a;--muted:#51647a;--line:#14263a20;--track:#14263a12;--shadow:0 24px 80px #20334c13;color-scheme:light}
+body[data-theme=minimal]{--bg:#111;--surface:#1a1a1a;--surface2:#252525;--ink:#fff;--muted:#b4b4b4;--line:#ffffff22;--track:#ffffff1c;background:var(--bg)}
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 15px;transition:background .15s,transform .15s,border-color .15s;white-space:nowrap}
+button:hover{background:var(--surface2);border-color:var(--muted)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:var(--onaccent,#10242a);border-color:transparent;font-weight:750}
+button.primary:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:not-allowed}
+svg{display:block}
+ .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ .iconbutton{display:inline-flex;align-items:center;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px clamp(16px,4vw,64px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px}
+.brandmark{width:38px;height:38px;border:1px solid var(--line);background:var(--surface);border-radius:12px;display:grid;place-items:center;color:var(--accent)}
+.brandtext{font-weight:730;letter-spacing:-.03em;font-size:18px}
+.small{font-size:12px;color:var(--muted)}
+.headeractions{display:flex;gap:8px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 16px 16px;min-width:0}
+.eyebrow{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.25em;color:var(--accent);text-align:center}
+.headline{font-size:clamp(23px,3vw,40px);font-weight:650;letter-spacing:-.035em;margin:0;text-align:center}
+.clock{position:relative;width:min(100%,clamp(244px,43vh,430px));aspect-ratio:1;display:grid;place-items:center;margin:4px 0}
+.clock svg.ring{width:100%;height:100%;position:absolute;inset:0;overflow:visible;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5.3}
+.ring .track{stroke:var(--track)}
+.ring .progress{stroke:var(--ring);stroke-linecap:round;transition:stroke .25s,stroke-dashoffset .3s linear}
+.clock-inner{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:83%;gap:clamp(5px,1vh,12px)}
+.logowrap{width:clamp(40px,8vh,76px);height:clamp(36px,7vh,65px);display:grid;place-items:center}
+.logowrap img{width:100%;height:100%;object-fit:contain}
+.logowrap.placeholder{color:var(--accent)}
+.logowrap.placeholder svg{width:32px;height:32px}
+.digits{font-size:clamp(48px,10vh,98px);font-weight:680;line-height:1;letter-spacing:-.065em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.digits.long{font-size:clamp(37px,7.4vh,75px)}
+.state{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);font-weight:650}
+.return{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);font-size:clamp(14px,1.8vw,18px);text-align:center;min-height:26px}
+.return strong{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:680}
+.identity{display:flex;align-items:center;justify-content:center;gap:12px;min-width:0;margin:4px 0}
+.avatar{width:42px;height:42px;object-fit:cover;border-radius:50%;border:1px solid var(--line)}
+.identitytext{text-align:left}
+.identitytext.center{text-align:center}
+.identityname{font-size:14px;font-weight:650;max-width:80vw;overflow-wrap:anywhere}
+.controls{width:min(800px,calc(100% - 32px));margin:0 auto 20px;padding:15px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:grid;gap:13px}
+.controlrow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.controlrow button{min-width:48px}
+.controlrow .primary{min-width:142px}
+.controlrow .duration{background:var(--surface2)}
+.duration[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.custom{display:flex;align-items:center;gap:6px}
+.custom input{width:75px}
+.controlnote{text-align:center;font-size:11px;color:var(--muted);margin:0}
+.divider{height:1px;background:var(--line)}
+footer{text-align:center;padding:0 16px 14px;font-size:11px;color:var(--muted)}
+input,select{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+input[type=color]{padding:3px;width:48px;height:40px}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+input[type=file]{width:100%;font-size:12px}
+dialog{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:0;width:min(600px,calc(100% - 24px));max-height:90dvh;box-shadow:0 35px 100px #0006}
+dialog::backdrop{background:#0009;backdrop-filter:blur(5px)}
+.modalheader{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--line)}
+.modalheader h2{font-size:20px;margin:0;letter-spacing:-.02em}
+.modalbody{padding:20px 24px;display:grid;gap:18px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:grid;gap:7px;min-width:0}
+.field label,.fieldlegend{font-weight:650;font-size:13px}
+.field .hint{font-size:11px;color:var(--muted);line-height:1.45}
+.full{grid-column:1/-1}
+.uploadbox{border:1px solid var(--line);border-radius:13px;padding:12px;display:grid;gap:8px}
+.uploadpreview{display:flex;align-items:center;gap:10px}
+.uploadpreview img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:var(--bg)}
+.uploadpreview button{padding:6px 9px;font-size:12px}
+.checkboxline{display:flex;align-items:center;gap:10px;font-size:13px}
+.modalfooter{border-top:1px solid var(--line);padding:15px 24px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.statusmsg{font-size:12px;color:var(--muted);line-height:1.5;min-height:18px}
+.exitpresent{display:none;position:fixed;right:15px;top:15px;z-index:5;opacity:.22;background:var(--surface);font-size:12px}
+.exitpresent:hover,.exitpresent:focus-visible{opacity:1}
+body.present header,body.present .controls,body.present footer{display:none}
+body.present .exitpresent{display:block}
+body.present main{min-height:100dvh;gap:clamp(8px,2vh,25px);padding:25px}
+body.present .clock{width:min(88vw,clamp(245px,60vh,680px))}
+body.present .digits{font-size:clamp(52px,15vh,145px)}
+body.present .digits.long{font-size:clamp(42px,11vh,110px)}
+body.present .headline{font-size:clamp(25px,4vw,52px)}
+body.present .identityname{font-size:clamp(14px,2vw,21px)}
+body.present .avatar{width:clamp(42px,7vh,72px);height:clamp(42px,7vh,72px)}
+body.present .logowrap{width:clamp(45px,10vh,104px);height:clamp(36px,9vh,90px)}
+body.present .return{font-size:clamp(15px,2vw,26px)}
+body.present .state{font-size:clamp(10px,1.3vw,16px)}
+[hidden]{display:none!important}
+@media(max-width:580px){header{padding:13px 12px}
+.brandtext{font-size:15px}
+.brand .small{display:none}
+.headeractions .word{display:none}
+.headeractions button{padding:10px}
+.controls{padding:12px 9px;margin-bottom:12px}
+.controlrow{gap:6px}
+.controlrow button{padding:9px 11px}
+.controlrow .primary{min-width:110px}
+.formgrid{grid-template-columns:1fr}
+.modalbody,.modalheader,.modalfooter{padding:16px}
+.clock{width:min(83vw,40vh)}
+.digits{font-size:clamp(43px,10vh,80px)}
+main{padding-top:14px;gap:9px}
+}
+@media(max-height:700px) and (min-width:581px){header{padding-block:12px}
+main{gap:7px;padding:10px}
+.clock{width:min(100%,36vh)}
+.digits{font-size:clamp(44px,8.5vh,75px)}
+.controls{gap:8px;padding:10px;margin-bottom:10px}
+footer{padding-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}
+}
+
+/* Versión 1.2: selección rápida y administración de perfiles. */
+.quickprofiles { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; align-items:center; }
+
+.quickprofiles select { max-width:min(260px,80vw); padding:8px 11px; }
+
+.course-label { font-size:clamp(14px,2vw,24px); font-weight:600; color:var(--muted); text-align:center; max-width:90vw; overflow-wrap:anywhere; }
+
+.profile-actions { display:flex; gap:6px; flex-wrap:wrap; }
+
+textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%; resize:vertical; }
+
+/* Panel administrativo: navegación visible y pie fijo para guardar sin desplazarse. */
+#settings{width:min(780px,calc(100% - 24px));overflow:auto}
+.modalheader,.modalfooter{position:sticky;background:var(--surface);z-index:3}.modalheader{top:0}.modalfooter{bottom:0}
+.settingsnav{display:flex;gap:6px;flex-wrap:wrap}.settingsnav button[aria-pressed=true]{background:var(--accent);color:var(--onaccent)}
+.settingspanel h3{margin:0 0 16px;font-size:18px}.settingspanel{min-height:180px}.settingspanel .formgrid{gap:16px}
+
+/* 1.3 — Composición del reloj. Las unidades cqw se refieren al diámetro
+   real del círculo, no a la altura de pantalla. Cada elemento ocupa su
+   propia fila; la imagen nunca puede desbordar su caja. */
+.clock{width:min(100%,clamp(220px,38.7vh,387px));container-type:inline-size}
+.clock-inner{width:78%;display:flex;flex-direction:column;gap:3cqw;min-width:0}
+.logowrap,body.present .logowrap{width:32cqw;height:24cqw;flex:none;min-height:0;overflow:hidden;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.logowrap img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
+.digits,body.present .digits{font-size:24cqw;line-height:1;flex:none}
+.digits.long,body.present .digits.long{font-size:18cqw}
+.state,body.present .state{font-size:clamp(9px,3.1cqw,16px);line-height:1.2;text-align:center}
+.avatar{width:60px;height:60px;flex:none}
+body.present .avatar{width:clamp(60px,9.8vh,101px);height:clamp(60px,9.8vh,101px)}
+body.present .clock{width:min(79vw,clamp(220px,54vh,612px))}
+@media(max-width:580px){.clock{width:min(75vw,36vh);min-width:min(220px,75vw)}}
+@media(max-height:700px) and (min-width:581px){.clock{width:min(100%,32.4vh);min-width:200px}}
+</style>
+<script id="embedded-config" type="application/json">{"name":"Marco Antonio Ramírez Larzo","theme":"dark","accent":"#63d9ca","defaultMinutes":15,"sound":true,"alerts":true,"showReturn":true,"showName":true,"logo":"","photo":"https://github.com/marcolarzo/PagesGeminiMarcus/blob/main/MarcoRamirez.jpg","message":"Tiempo de descanso","endMessage":"¡Continuamos la sesión!"}</script>
+</head>
+<body data-theme="dark">
+<header><div class="brand"><div class="brandmark"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/></svg></div><div><div class="brandtext">Executive Break</div><div class="small">SESSION TIMER · V1.3</div></div></div><div class="headeractions"><button id="settingsButton" class="iconbutton" title="Configuración"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span class="word">Configurar</span></button><button id="presentButton" class="iconbutton" title="Modo presentación"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span class="word">Presentar</span></button></div></header>
+<main><div class="eyebrow" id="eyebrow">Break · Pausa académica</div><h1 class="headline" id="headline">Tiempo de descanso</h1><div class="clock" role="timer" aria-label="Tiempo restante"><svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="95"/><circle id="progress" class="progress" cx="100" cy="100" r="95" stroke-dasharray="596.9026" stroke-dashoffset="0"/></svg><div class="clock-inner"><div class="logowrap placeholder" id="logowrap"><svg id="defaultMark" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v4c0 3 5 4 5 5s-5 2-5 5v4M17 3v4c0 3-5 4-5 5s5 2 5 5v4"/></svg><img id="logo" alt="Logo institucional" hidden></div><div class="digits" id="digits">15:00</div><div class="state" id="state" aria-live="polite">Listo para iniciar</div></div></div><div class="return" id="returnRow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="returnLabel">Retorno estimado</span><strong id="returnTime">—</strong></div><div class="course-label" id="courseLabel" hidden></div><div class="identity" id="identity"><img id="photo" class="avatar" alt="Foto del docente" hidden><div class="identitytext center" id="identityText"><div class="identityname" id="teacherName"></div><div class="small">Docente · Facilitador</div></div></div></main>
+<section class="controls" aria-label="Controles del temporizador">
+<div class="quickprofiles"><button id="manageProfiles" type="button">⚙ Gestionar instituciones y cursos</button><label for="quickInstitution" class="small">Institución</label><select id="quickInstitution"></select><label for="quickCourse" class="small">Curso</label><select id="quickCourse"></select><label class="checkboxline"><input type="checkbox" id="quickShowCourse"> Mostrar curso</label></div><div class="controlrow" id="presets"><button class="duration" data-min="5">5 min</button><button class="duration" data-min="10">10 min</button><button class="duration" data-min="15">15 min</button><button class="duration" data-min="20">20 min</button><button class="duration" data-min="30">30 min</button><form id="customForm" class="custom"><input id="customMinutes" type="number" min="1" max="599" step="1" placeholder="Min" aria-label="Minutos personalizados" required><button type="submit" title="Aplicar duración">Aplicar</button></form></div><div class="divider"></div><div class="controlrow"><button id="start" class="primary">▶ Iniciar</button><button id="reset">↺ Reiniciar</button><button id="add1">+1 min</button><button id="add5">+5 min</button><button id="sound" class="iconbutton" aria-pressed="true" title="Activar o silenciar sonido">♪ Sonido</button></div><p class="controlnote">Espacio: iniciar / pausar · R: reiniciar · F: presentar · Esc: salir</p></section>
+<footer>Sin publicidad · Sin conexión después de abrir el archivo local · Sin dependencias externas</footer><button class="exitpresent" id="exitPresent" title="Salir del modo presentación">⤢ Salir (Esc)</button>
+<dialog id="settings"><div class="modalheader"><h2>Personalizar temporizador</h2><button id="closeSettings" aria-label="Cerrar configuración">✕</button></div><div class="modalbody"><nav class="settingsnav" aria-label="Secciones de configuración"><button type="button" data-panel="0" aria-pressed="true">Instituciones</button><button type="button" data-panel="1" aria-pressed="false">Cursos</button><button type="button" data-panel="2" aria-pressed="false">Perfil docente</button><button type="button" data-panel="3" aria-pressed="false">Preferencias</button><button type="button" data-panel="4" aria-pressed="false">Datos y respaldo</button></nav><section class="settingspanel" data-section="0"><h3>Instituciones</h3><div class="formgrid"><div class="field full"><span class="fieldlegend">Perfiles institucionales</span><select id="editInstitution" aria-label="Perfil a editar"></select><div class="profile-actions"><button id="newInstitution" type="button">+ Nuevo perfil</button><button id="deleteInstitution" type="button">Eliminar perfil</button></div><label for="institutionName">Nombre de la institución</label><input id="institutionName" maxlength="100"><span class="hint">Cada perfil tiene su propio logo, tema, color y cursos.</span></div>
+<div class="field"><label for="cfgLogo">Logo institucional</label><div class="uploadbox"><div class="uploadpreview"><img id="previewLogo" alt="Vista previa del logo" hidden><button id="removeLogo" type="button">Quitar logo</button></div><input id="cfgLogo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><span class="hint">PNG transparente recomendado.</span></div></div><div class="field"><label for="cfgTheme">Estilo visual</label><select id="cfgTheme"><option value="dark">Ejecutivo oscuro</option><option value="light">Institucional claro</option><option value="minimal">Minimalista</option></select></div><div class="field"><label for="cfgAccent">Color de acento</label><div style="display:flex;gap:8px;align-items:center"><input id="cfgAccent" type="color"><span id="colorText" class="small"></span></div></div></div></section><section class="settingspanel" data-section="1" hidden><h3>Cursos</h3><div class="formgrid"><div class="field full"><label for="institutionCourses">Cursos de esta institución (uno por línea)</label><textarea id="institutionCourses" rows="4" placeholder="Business Analytics&#10;Inteligencia Artificial"></textarea><span class="hint">Agrega un curso por línea; edita su texto para renombrarlo o borra la línea para eliminarlo. Guarda al terminar.</span></div></div></section><section class="settingspanel" data-section="2" hidden><h3>Perfil docente</h3><div class="formgrid"><div class="field full"><label for="cfgName">Nombre del docente</label><input id="cfgName" maxlength="100" autocomplete="off"><label class="checkboxline"><input type="checkbox" id="cfgShowName"> Mostrar identidad del docente</label></div><div class="field"><label for="cfgPhoto">Fotografía del docente</label><div class="uploadbox"><div class="uploadpreview"><img id="previewPhoto" alt="Vista previa de la foto" hidden><button id="removePhoto" type="button">Quitar foto</button></div><input id="cfgPhoto" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><span class="hint">La imagen se recorta en un círculo.</span></div></div></div></section><section class="settingspanel" data-section="3" hidden><h3>Preferencias</h3><div class="formgrid"><div class="field"><label for="cfgDefault">Duración inicial (minutos)</label><input id="cfgDefault" type="number" min="1" max="599" step="1"></div><div class="field"><span class="fieldlegend">Comportamiento</span><label class="checkboxline"><input id="cfgSound" type="checkbox"> Sonido al finalizar</label><label class="checkboxline"><input id="cfgAlerts" type="checkbox"> Colores de alerta</label><label class="checkboxline"><input id="cfgReturn" type="checkbox"> Mostrar hora de retorno</label></div><div class="field full"><label for="cfgMessage">Mensaje durante el descanso</label><input id="cfgMessage" maxlength="100"></div><div class="field full"><label for="cfgEnd">Mensaje al finalizar</label><input id="cfgEnd" maxlength="100"></div><button id="testSound" type="button">♪ Probar sonido</button></div></section><section class="settingspanel" data-section="4" hidden><h3>Datos y respaldo</h3><div class="formgrid"><div class="profile-actions"><button id="exportBackup" type="button">Exportar respaldo JSON</button><button id="importBackup" type="button">Importar respaldo JSON</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div><p class="hint">Exporta el HTML personalizado desde el botón inferior. Incluye tus imágenes y perfiles; no publiques información personal sin autorización.</p></div></section><div class="statusmsg" id="settingsStatus" aria-live="polite">La configuración se guarda en este navegador cuando es posible. Exporta tu HTML personalizado para conservarla también en otros equipos.</div></div><div class="modalfooter"><button id="export" type="button">Exportar HTML personalizado</button><button id="saveSettings" type="button" class="primary">Guardar cambios</button></div></dialog>
+<script>
+(() => {
+    'use strict';
+    const $ = id => document.getElementById(id), storageKey = 'executive-break-v1-config', version = '1.3';
+    const embedded = JSON.parse($('embedded-config').textContent);
+    let saved = null;
+    // Normaliza la configuración global y migra automáticamente perfiles de la versión 1.0.
+    function cleanBase(raw) { const r = { ...embedded, ...raw }; return { name: String(r.name || '').slice(0, 100), theme: ['dark', 'light', 'minimal'].includes(r.theme) ? r.theme : 'dark', accent: /^#[0-9a-f]{6}$/i.test(r.accent) ? r.accent : '#63d9ca', defaultMinutes: Math.max(1, Math.min(599, Math.round(Number(r.defaultMinutes) || 15))), sound: r.sound !== false, alerts: r.alerts !== false, showReturn: r.showReturn !== false, showName: r.showName !== false, logo: safeImage(r.logo), photo: safeImage(r.photo), message: String(r.message || 'Tiempo de descanso').slice(0, 100), endMessage: String(r.endMessage || '¡Continuamos la sesión!').slice(0, 100) }; }
+    // Solo se admiten imágenes rasterizadas embebidas; nunca URLs externas.
+    function safeImage(x) { return typeof x === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x) ? x : ''; }
+    // Los perfiles son la fuente de verdad para la apariencia institucional.
+    // Los campos logo, theme y accent de cfg se sincronizan para reutilizar el motor visual 1.0.
+    function clean(raw) {
+        const input = { ...embedded, ...(raw && typeof raw === 'object' ? raw : {}) };
+        const base = cleanBase(input);
+        const profiles = [];
+        const seen = new Set();
+        const source = Array.isArray(input.profiles) ? input.profiles.slice(0, 100) : [];
+        for (const item of source) {
+            if (!item || typeof item !== 'object')
+                continue;
+            const id = String(item.id || '').slice(0, 100);
+            if (!id || seen.has(id))
+                continue;
+            seen.add(id);
+            const style = cleanBase({logo:"", theme:"dark", accent:"#63d9ca", ...item});
+            const courses = Array.isArray(item.courses) ? [...new Set(item.courses.filter(c => typeof c === 'string').map(c => c.trim().slice(0, 150)).filter(Boolean))].slice(0, 150) : [];
+            profiles.push({ id, name: String(item.name || 'Institución').trim().slice(0, 100) || 'Institución', logo: style.logo, theme: style.theme, accent: style.accent, courses });
+        }
+        if (!profiles.length)
+            profiles.push({ id: 'default', name: 'General', logo: base.logo, theme: base.theme, accent: base.accent, courses: [] });
+        const current = profiles.find(p => p.id === input.activeProfile) || profiles[0];
+        return { ...base, profiles, activeProfile: current.id, activeCourse: current.courses.includes(input.activeCourse) ? input.activeCourse : '', showCourse: input.showCourse !== false, logo: current.logo, theme: current.theme, accent: current.accent };
+    }
+    function activeProfile(config) { return config.profiles.find(p => p.id === config.activeProfile) || config.profiles[0]; }
+    function options(el, items, selected) { el.replaceChildren(); for (const [value, label] of items) {
+        const opt = new Option(label, value);
+        el.add(opt);
+    } el.value = selected; }
+    function renderProfiles() {
+        const p = activeProfile(cfg);
+        options($('quickInstitution'), cfg.profiles.map(p => [p.id, p.name]), p.id);
+        options($('quickCourse'), [['', 'Sin curso'], ...p.courses.map(c => [c, c])], cfg.activeCourse);
+        $('quickShowCourse').checked = cfg.showCourse;
+        $('courseLabel').textContent = cfg.activeCourse;
+        $('courseLabel').hidden = !cfg.showCourse || !cfg.activeCourse;
+    }
+    // Cada HTML exportado tiene un espacio de almacenamiento propio para evitar que datos anteriores lo sobrescriban.
+    const key = storageKey + '-' + (document.documentElement.dataset.profile || 'default');
+    try {
+        saved = JSON.parse(localStorage.getItem(key) || 'null');
+    }
+    catch {
+        saved = null;
+    }
+    let cfg = clean(saved), draft = null, pendingUploads = 0;
+    let total = cfg.defaultMinutes * 60000, remaining = total, deadline = 0, phase = 'ready', interval = null, audio = null, wake = null, present = false;
+    const circumference = 2 * Math.PI * 95;
+    let lastAnnounced = '';
+    function setImage(el, src) { el.hidden = !src; if (src)
+        el.src = src;
+    else
+        el.removeAttribute('src'); }
+    function contrast(hex) { let v = hex.slice(1).match(/../g).map(x => parseInt(x, 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] > .179 ? '#101827' : '#ffffff'; }
+    // Actualiza la apariencia sin reiniciar el reloj.
+    function applyConfig() { renderProfiles(); document.body.dataset.theme = cfg.theme; document.documentElement.style.setProperty('--accent', cfg.accent); document.documentElement.style.setProperty('--onaccent', contrast(cfg.accent)); setImage($('logo'), cfg.logo); $('defaultMark').hidden = !!cfg.logo; $('logowrap').classList.toggle('placeholder', !cfg.logo); setImage($('photo'), cfg.photo); $('teacherName').textContent = cfg.name; $('identity').hidden = !cfg.showName || (!cfg.name && !cfg.photo); $('identityText').hidden = !cfg.name; $('identityText').classList.toggle('center', !cfg.photo); $('returnRow').hidden = !cfg.showReturn; $('sound').setAttribute('aria-pressed', String(cfg.sound)); $('sound').textContent = cfg.sound ? '♪ Sonido' : '♪ Silenciado'; render(); }
+    function persist() { try {
+        localStorage.setItem(key, JSON.stringify(cfg));
+        return true;
+    }
+    catch {
+        return false;
+    } }
+    // MOTOR DEL RELOJ: se basa en una fecha límite real, no en contar intervalos.
+    function fmt(ms) { let s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60; return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'); }
+    function fmtTime(ms) { return new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms)); }
+    function actual() { return phase === 'running' ? Math.max(0, deadline - Date.now()) : remaining; }
+    function render() { const left = actual(), display = fmt(left); $('digits').textContent = display; $('digits').classList.toggle('long', display.length > 5); $('progress').setAttribute('stroke-dasharray', String(circumference)); $('progress').setAttribute('stroke-dashoffset', String(circumference * (1 - Math.max(0, Math.min(1, left / total))))); let color = cfg.accent; if (cfg.alerts && (phase === 'running' || phase === 'paused')) {
+        if (left <= 60000)
+            color = '#f87171';
+        else if (left <= 120000)
+            color = '#fbbf24';
+    } document.documentElement.style.setProperty('--ring', color); $('headline').textContent = phase === 'done' ? cfg.endMessage : cfg.message; $('eyebrow').textContent = phase === 'done' ? 'Break finalizado' : 'Break · Pausa académica'; let label = { ready: 'Listo para iniciar', running: 'Tiempo restante', paused: 'En pausa', done: 'Tiempo cumplido' }[phase]; if (lastAnnounced !== label) {
+        $('state').textContent = label;
+        lastAnnounced = label;
+    } $('start').textContent = phase === 'running' ? 'Ⅱ Pausar' : phase === 'paused' ? '▶ Continuar' : phase === 'done' ? '▶ Iniciar de nuevo' : '▶ Iniciar'; $('returnLabel').textContent = phase === 'running' ? 'Reanudamos a las' : phase === 'paused' ? 'Retorno en pausa' : phase === 'done' ? 'Descanso finalizado' : 'Retorno estimado'; $('returnTime').textContent = phase === 'paused' || phase === 'done' ? '—' : fmtTime(phase === 'running' ? deadline : Date.now() + left); document.querySelectorAll('[data-min]').forEach(b => b.setAttribute('aria-pressed', String(total === Number(b.dataset.min) * 60000))); document.title = phase === 'running' ? display + ' · Executive Break' : 'Executive Break · Temporizador de sesiones'; }
+    function tick() { if (phase === 'running' && actual() <= 0) {
+        remaining = 0;
+        phase = 'done';
+        deadline = 0;
+        releaseWake();
+        if (cfg.sound)
+            chime();
+    } render(); }
+    function setDuration(min) { if (!Number.isInteger(min) || min < 1 || min > 599)
+        return; total = min * 60000; remaining = total; deadline = 0; phase = 'ready'; releaseWake(); render(); }
+    // AUDIO: tonos sintetizados, sin archivos ni red.
+    // AUDIO: desbloquea el contexto mediante un clic y espera a que esté activo.
+    async function initAudio() {
+        try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
+            audio = audio || new A(); if (audio.state !== 'running') await audio.resume();
+            return audio.state === 'running';
+        } catch { return false; }
+    }
+    async function chime() {
+        if (!await initAudio()) return false;
+        try { const t = audio.currentTime + .03;
+            [523.25,659.25,783.99,1046.5].forEach((f,i) => {
+                const o=audio.createOscillator(), g=audio.createGain(), a=t+i*.32;
+                o.type='sine'; o.frequency.value=f; o.connect(g); g.connect(audio.destination);
+                g.gain.setValueAtTime(.0001,a); g.gain.exponentialRampToValueAtTime(.28,a+.04);
+                g.gain.exponentialRampToValueAtTime(.0001,a+.55); o.start(a); o.stop(a+.6);
+            }); return true;
+        } catch { return false; }
+    }
+    // PANTALLA: el bloqueo de suspensión depende del navegador y sus permisos.
+    async function requestWake() { try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wake && phase === 'running') {
+            const lock = await navigator.wakeLock.request('screen');
+            if (phase !== 'running') {
+                await lock.release();
+                return;
+            }
+            wake = lock;
+            lock.addEventListener('release', () => { if (wake === lock)
+                wake = null; });
+        }
+    }
+    catch { } }
+    function releaseWake() { if (wake) {
+        wake.release().catch(() => { });
+        wake = null;
+    } }
+    function toggle() { if (phase === 'running') {
+        remaining = actual();
+        if (remaining <= 0) {
+            tick();
+            return;
+        }
+        deadline = 0;
+        phase = 'paused';
+        releaseWake();
+    }
+    else {
+        if (phase === 'done')
+            remaining = total;
+        if (cfg.sound)
+            initAudio();
+        deadline = Date.now() + remaining;
+        phase = 'running';
+        requestWake();
+    } render(); }
+    function reset() { remaining = total; deadline = 0; phase = 'ready'; releaseWake(); render(); }
+    function add(min) { if (phase === 'running' && actual() <= 0)
+        tick(); let extra = min * 60000; if (phase === 'done') {
+        setDuration(min);
+        return;
+    } if (total + extra > 599 * 60000)
+        return; total += extra; if (phase === 'running')
+        deadline += extra;
+    else
+        remaining += extra; render(); }
+    function changePreset(min) { if (phase === 'running' || phase === 'paused') {
+        if (!confirm('¿Cambiar la duración y reiniciar el temporizador actual?'))
+            return;
+    } setDuration(min); }
+    async function enterPresent() { present = true; document.body.classList.add('present'); try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen)
+            await document.documentElement.requestFullscreen();
+    }
+    catch { } }
+    function leavePresent() { present = false; document.body.classList.remove('present'); if (document.fullscreenElement && document.exitFullscreen)
+        document.exitFullscreen().catch(() => { }); }
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && present) {
+        present = false;
+        document.body.classList.remove('present');
+    } });
+    // CONFIGURACIÓN: borrador independiente para no modificar datos hasta Guardar.
+    function showDraft() {
+        const p = activeProfile(draft);
+        options($('editInstitution'), draft.profiles.map(p => [p.id, p.name]), p.id);
+        $('institutionName').value = p.name;
+        $('institutionCourses').value = p.courses.join('\n');
+        for (const [id, val] of Object.entries({ cfgName: draft.name, cfgTheme: draft.theme, cfgAccent: draft.accent, cfgDefault: draft.defaultMinutes, cfgMessage: draft.message, cfgEnd: draft.endMessage }))
+            $(id).value = val;
+        for (const [id, val] of Object.entries({ cfgSound: draft.sound, cfgAlerts: draft.alerts, cfgReturn: draft.showReturn, cfgShowName: draft.showName }))
+            $(id).checked = val;
+        $('colorText').textContent = draft.accent;
+        $('cfgLogo').value = '';
+        $('cfgPhoto').value = '';
+        setImage($('previewLogo'), draft.logo);
+        setImage($('previewPhoto'), draft.photo);
+    }
+    // Navegación administrativa: no altera el borrador al cambiar de pestaña.
+    function showPanel(index) { document.querySelectorAll('[data-section]').forEach(el => el.hidden = el.dataset.section !== String(index)); document.querySelectorAll('[data-panel]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.panel === String(index)))); }
+    document.querySelectorAll('[data-panel]').forEach(el => el.onclick = () => showPanel(el.dataset.panel));
+    function openSettings() { showPanel(0); draft = JSON.parse(JSON.stringify(cfg)); showDraft(); $('settingsStatus').textContent = 'La configuración se guarda en este navegador cuando es posible. Exporta tu HTML personalizado para conservarla también en otros equipos.'; $('settings').showModal(); }
+    function capture() {
+        const p = activeProfile(draft);
+        const name = $('institutionName').value.trim() || 'Institución';
+        const courses = $('institutionCourses').value.split(/\r?\n/).map(c => c.trim()).filter(Boolean);
+        const updated = { ...p, name, courses, logo: draft.logo, theme: $('cfgTheme').value, accent: $('cfgAccent').value };
+        return clean({ ...draft, profiles: draft.profiles.map(x => x.id === p.id ? updated : x), name: $('cfgName').value, theme: $('cfgTheme').value, accent: $('cfgAccent').value, defaultMinutes: $('cfgDefault').value, sound: $('cfgSound').checked, alerts: $('cfgAlerts').checked, showReturn: $('cfgReturn').checked, showName: $('cfgShowName').checked, message: $('cfgMessage').value, endMessage: $('cfgEnd').value });
+    }
+    function valid() { return !pendingUploads && $('cfgDefault').checkValidity() && Number($('cfgDefault').value) >= 1 && Number($('cfgDefault').value) <= 599; }
+    function lockUploads() { for (const id of ['saveSettings', 'export', 'closeSettings', 'newInstitution', 'deleteInstitution', 'editInstitution', 'exportBackup', 'importBackup'])
+        $(id).disabled = pendingUploads > 0; }
+    // IMÁGENES: comprime y embebe en base64 para preservar portabilidad.
+    async function upload(file, type) { if (!file || !draft)
+        return; if (file.size > 15 * 1024 * 1024 || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+        $('settingsStatus').textContent = 'Selecciona una imagen PNG, JPG, WEBP o GIF de hasta 15 MB.';
+        return;
+    } pendingUploads++; lockUploads(); const session = draft; try {
+        const url = URL.createObjectURL(file);
+        try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const limit = type === 'logo' ? 600 : 450, scale = Math.min(1, limit / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            if (draft !== session)
+                return;
+            draft[type] = canvas.toDataURL(type === 'logo' ? 'image/png' : 'image/jpeg', .88);
+            setImage($(type === 'logo' ? 'previewLogo' : 'previewPhoto'), draft[type]);
+            $('settingsStatus').textContent = 'Imagen incorporada. Guarda los cambios o exporta tu HTML.';
+        }
+        finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+    catch {
+        $('settingsStatus').textContent = 'No se pudo leer la imagen. Prueba con un PNG o JPG.';
+    }
+    finally {
+        pendingUploads--;
+        lockUploads();
+    } }
+    // RESPALDOS: el JSON permite restaurar datos; el HTML contiene datos y aplicación.
+    function downloadBlob(content, type, filename) { const url = URL.createObjectURL(new Blob([content], { type })); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    function exportBackup() { if (!valid())
+        return; downloadBlob(JSON.stringify({ version, config: capture() }, null, 2), 'application/json', 'executive-break-config.json'); $('settingsStatus').textContent = 'Respaldo JSON exportado.'; }
+    async function importBackup(file) {
+        if (!file)
+            return;
+        if (file.size > 30 * 1024 * 1024) {
+            $('settingsStatus').textContent = 'El respaldo supera 30 MB.';
+            return;
+        }
+        try {
+            const data = JSON.parse(await file.text());
+            const incoming = data.config || data;
+            if (!incoming || typeof incoming !== 'object' || !Array.isArray(incoming.profiles))
+                throw new Error('Formato inválido');
+            if (!confirm('¿Sustituir el borrador por los datos del respaldo? Guarda para aplicar.'))
+                return;
+            draft = clean(incoming);
+            showDraft();
+            $('settingsStatus').textContent = 'Respaldo cargado. Pulsa Guardar cambios para aplicarlo.';
+        }
+        catch {
+            $('settingsStatus').textContent = 'No se pudo importar. Usa un respaldo JSON de Executive Break 1.1, 1.2 o 1.3.';
+        }
+        finally {
+            $('backupFile').value = '';
+        }
+    }
+    function selectDraft(id) { if (!valid())
+        return; draft = capture(); draft = clean({ ...draft, activeProfile: id, activeCourse: '' }); showDraft(); }
+    function addProfile() { if (!valid())
+        return; draft = capture(); if (draft.profiles.length >= 100) {
+        $('settingsStatus').textContent = 'Máximo 100 perfiles.';
+        return;
+    } const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); draft = clean({ ...draft, profiles: [...draft.profiles, { id, name: 'Nueva institución', logo: '', theme: 'dark', accent: '#63d9ca', courses: [] }], activeProfile: id, activeCourse: '' }); showDraft(); $('institutionName').focus(); $('institutionName').select(); }
+    function deleteProfile() { if (!valid())
+        return; draft = capture(); if (draft.profiles.length === 1) {
+        $('settingsStatus').textContent = 'Debe quedar al menos un perfil.';
+        return;
+    } if (!confirm('¿Eliminar este perfil y sus cursos del borrador?'))
+        return; draft = clean({ ...draft, profiles: draft.profiles.filter(p => p.id !== draft.activeProfile), activeCourse: '' }); showDraft(); }
+    function quickUpdate(values) { cfg = clean({ ...cfg, ...values }); applyConfig(); if (!persist())
+        alert('No se pudo guardar localmente. Exporta un respaldo desde Configurar.'); }
+    function downloadConfigured() { if (!valid())
+        return; const result = capture(); const root = document.documentElement.cloneNode(true); root.dataset.profile = 'p' + Date.now().toString(36); root.querySelector('#embedded-config').textContent = JSON.stringify(result).replace(/</g, '\\u003c'); root.querySelector('body').classList.remove('present'); root.querySelector('dialog').removeAttribute('open'); root.querySelectorAll('input[type=file]').forEach(i => i.removeAttribute('value')); const blob = new Blob(['<!doctype html>\n' + root.outerHTML], { type: 'text/html;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'index.html'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); $('settingsStatus').textContent = 'HTML personalizado exportado. Incluye perfiles, cursos e imágenes; puedes desplegarlo sin otros archivos.'; }
+    // EVENTOS: enlaza controles HTML y lógica. Las selecciones rápidas no alteran el tiempo.
+    $('quickInstitution').onchange = e => quickUpdate({ activeProfile: e.target.value, activeCourse: '' });
+    $('quickCourse').onchange = e => quickUpdate({ activeCourse: e.target.value });
+    $('quickShowCourse').onchange = e => quickUpdate({ showCourse: e.target.checked });
+    $('editInstitution').onchange = e => selectDraft(e.target.value);
+    $('newInstitution').onclick = addProfile;
+    $('deleteInstitution').onclick = deleteProfile;
+    $('exportBackup').onclick = exportBackup;
+    $('importBackup').onclick = () => $('backupFile').click();
+    $('backupFile').onchange = e => importBackup(e.target.files[0]);
+    $('settingsButton').onclick = openSettings; $('manageProfiles').onclick = openSettings;
+    $('closeSettings').onclick = () => $('settings').close();
+    $('settings').addEventListener('cancel', e => { if (pendingUploads)
+        e.preventDefault(); });
+    $('saveSettings').onclick = () => { if (!valid())
+        return; const old = cfg.defaultMinutes; cfg = capture(); if (phase === 'ready' && total === old * 60000 && old !== cfg.defaultMinutes)
+        setDuration(cfg.defaultMinutes); applyConfig(); const ok = persist(); $('settings').close(); if (!ok)
+        alert('No se pudo guardar en este navegador. Exporta el HTML personalizado para conservar los cambios.'); };
+    $('export').onclick = downloadConfigured;
+    $('cfgAccent').oninput = e => $('colorText').textContent = e.target.value;
+    $('cfgLogo').onchange = e => upload(e.target.files[0], 'logo');
+    $('cfgPhoto').onchange = e => upload(e.target.files[0], 'photo');
+    $('removeLogo').onclick = () => { draft.logo = ''; setImage($('previewLogo'), ''); $('cfgLogo').value = ''; };
+    $('removePhoto').onclick = () => { draft.photo = ''; setImage($('previewPhoto'), ''); $('cfgPhoto').value = ''; };
+    $('testSound').onclick = async () => { const ok = await chime(); $('settingsStatus').textContent = ok ? 'Sonido de prueba emitido. Comprueba el volumen de tu equipo.' : 'Audio no disponible. Revisa los permisos del navegador.'; };
+    $('start').onclick = toggle;
+    $('reset').onclick = reset;
+    $('add1').onclick = () => add(1);
+    $('add5').onclick = () => add(5);
+    $('sound').onclick = () => { cfg.sound = !cfg.sound; if (cfg.sound)
+        initAudio(); applyConfig(); persist(); };
+    $('presentButton').onclick = enterPresent;
+    $('exitPresent').onclick = leavePresent;
+    document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => changePreset(Number(b.dataset.min)));
+    $('customForm').onsubmit = e => { e.preventDefault(); if ($('customMinutes').reportValidity())
+        changePreset(Number($('customMinutes').value)); };
+    document.addEventListener('keydown', e => { if ($('settings').open || e.altKey || e.ctrlKey || e.metaKey || e.repeat || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName) && e.code === 'Space')
+        return; if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName))
+        return; if (e.code === 'Space') {
+        e.preventDefault();
+        toggle();
+    }
+    else if (e.key.toLowerCase() === 'r')
+        reset();
+    else if (e.key.toLowerCase() === 'f') {
+        present ? leavePresent() : enterPresent();
+    }
+    else if (e.key === 'Escape' && present)
+        leavePresent(); });
+    document.addEventListener('visibilitychange', () => { tick(); if (document.visibilityState === 'visible')
+        requestWake(); });
+    window.addEventListener('pageshow', tick);
+    applyConfig();
+    interval = setInterval(tick, 150);
+})();
+</script>
+</body></html>
